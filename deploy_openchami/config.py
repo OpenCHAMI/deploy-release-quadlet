@@ -919,6 +919,40 @@ class Config:
                 "'openchami_env' in 'openchami_config' is missing or empty"
             )
 
+    def __valid_capture(self):
+        """Validate the 'capture' section and the 'capture' flag of
+        each manifest file.
+
+        """
+        for item in ('manifest_files', 'service_logs'):
+            self.__check_and_get_config_path("capture.%s" % item, bool)
+        directory = self.__check_and_get_config_path('capture.directory', str)
+        directory_path = Path(directory)
+        if (
+                not directory or
+                directory_path.is_absolute() or
+                '..' in directory_path.parts
+        ):
+            raise ConfigError(
+                "'capture.directory' has a value of '%s' which is invalid "
+                "since it must be a non-empty relative path with no '..' "
+                "elements" % directory
+            )
+        # The capture flag is optional on a file and, if absent, means
+        # 'do not capture'. Check all files, including ones that are
+        # not otherwise validated in prep-host mode, because capture
+        # looks at every file in the manifest.
+        manifest_files = self.config_by_path('manifest.files')
+        for file_key, manifest_file in manifest_files.items():
+            capture = manifest_file.get('capture', False)
+            if not isinstance(capture, bool):
+                raise ConfigError(
+                    "'manifest.files.%s.capture' has a value of type '%s' "
+                    "and should have a value of type '%s'" % (
+                        file_key, str(type(capture)), str(bool)
+                    )
+                )
+
     def validate(self):
         """Validate the final configuration to be sure that everything
         is reasonable before attempting a deployment.
@@ -934,6 +968,7 @@ class Config:
                 "expected 'host' or 'cluster'" % deployment_mode
             )
         self.__valid_manifest()
+        self.__valid_capture()
         self.__valid_bmcs()
         self.__valid_hosting()
         self.__valid_nodes()
