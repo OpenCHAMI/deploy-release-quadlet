@@ -10,6 +10,7 @@ from subprocess import (
     CalledProcessError,
 )
 
+from .capture import Capturer
 from .config import Config
 from .error import ContextualError
 
@@ -89,7 +90,9 @@ class Orchestrator:
         according to the manifest, then run the requested deployment
         action (either prepare the host or deploy OpenCHAMI). If the
         'files-only' option is specified, create the files but do not
-        run the deployment.
+        run the deployment. Unless 'files-only' is specified, the
+        configured manifest files and service logs are captured when the
+        action ends, whether it succeeds or fails.
 
         """
         self.validate()
@@ -101,10 +104,16 @@ class Orchestrator:
         )
         self.config.render_manifest(annotations)
         if not self.options.get('files-only', False):
-            if not prep_host:
-                self.__run_deploy_script()
-            else:
-                self.__run_host_prep_script()
+            # Create the capturer before running anything so it knows
+            # when the run started.
+            capturer = Capturer(self.config)
+            try:
+                if not prep_host:
+                    self.__run_deploy_script()
+                else:
+                    self.__run_host_prep_script()
+            finally:
+                capturer.capture()
 
     def show_config(self):
         """Display the configuration resulting from applying the base
