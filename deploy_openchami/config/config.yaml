@@ -9,17 +9,6 @@
 # allow easy testing of OpenCHAMI on a single VM.
 deployment_mode: host
 
-# The manifest section contains information about the files to be
-# generated in preparation for deploying OpenCHAMI. Most files will be
-# predefined and found in the 'templates' sub-directory of the
-# 'deploy_openchami' module. Some files are generated directly from
-# config. Two files are deployment scripts. One deploys OpenCHAMI and
-# one prepares the management host for deploying OpenCHAMI. These are
-# identified by the 'deploy-entrypoint' and 'host-prep-entrypoint'
-# annotations respectively. There must be exectly one file with each
-# annotation in the config. Other annotations are used by the file
-# templates to identify target files for a given action. For example,
-# all image builders have the 'image-builder' annotation.
 manifest:
   # 'deployment_user' identifies the username of the user on the host
   # who will be running the deployment. By default this is 'rocky'. This
@@ -71,6 +60,12 @@ manifest:
   # groups that are known to exist for proper creation. Files without
   # those annotations will default to the deployment user and group at
   # creation.
+  #
+  # The 'capture' field controls whether a file may be copied into the
+  # captured deployment files directory (see the top level 'capture'
+  # section) at the end of a deployment run. It must be 'true' or
+  # 'false'; if it is absent the file is not captured. Files that
+  # contain credentials or other sensitive data should be 'false'.
   files:
     rocky-base-image:
       annotations:
@@ -87,6 +82,7 @@ manifest:
         type: yaml    # 'yaml' or 'json'
       mode: "644"
       mkdir: true
+      capture: true
     compute-base-image:
       annotations:
         - image-builder
@@ -97,6 +93,7 @@ manifest:
         type: yaml    # 'yaml' or 'json'
       mode: "644"
       mkdir: true
+      capture: true
     compute-debug-image:
       annotations:
         - image-builder
@@ -107,6 +104,7 @@ manifest:
         type: yaml    # 'yaml' or 'json'
       mode: "644"
       mkdir: true
+      capture: true
     openchami_env:
       template_name: null  # generated from config
       target: openchami_env.yaml
@@ -115,6 +113,7 @@ manifest:
         type: yaml    # 'yaml' or 'json'
       mode: "600"
       mkdir: false
+      capture: false  # may contain secrets
     bmc_info:
       # This template is delivered with the deploy_openchami module and
       # gets created in a system directory with mode "rw-------"
@@ -126,18 +125,21 @@ manifest:
       owner: root
       group: root
       mkdir: true
+      capture: false  # contains BMC credentials
     build-image-script:
       template_name: build-image.sh
       target: /etc/profile.d/build-image.sh
       owner: root
       group: root
       mode: "644"
+      capture: true
     containers-conf:
       # XXX - is this really used anywhere?
       template_name: containers.conf
       target: containers.conf
       mode: "644"
       mkdir: true
+      capture: true
     # This file needs to be installed after OpenCHAMI Release has been
     # installed, so generate it in the work area in a directory such
     # files. It will be copied into place from there once OpenCHAMI
@@ -149,6 +151,7 @@ manifest:
       owner: root
       group: root
       mkdir: true
+      capture: true
     # This file needs to be installed after OpenCHAMI Release has been
     # installed, so generate it in the work area in a directory such
     # files. It will be copied into place from there once OpenCHAMI
@@ -160,6 +163,7 @@ manifest:
       group: root
       mode: "644"
       mkdir: true
+      capture: true
     registry-container:
       template_name: registry.container
       target: /etc/containers/systemd/registry.container
@@ -167,11 +171,13 @@ manifest:
       owner: root
       group: root
       mkdir: false
+      capture: true
     nodes:
       template_name: nodes.yaml
       target: nodes/nodes.yaml
       mode: "644"
       mkdir: true
+      capture: true
     openchami-net:
       annotations:
         - host-prep-support
@@ -181,6 +187,7 @@ manifest:
       owner: root
       group: root
       mkdir: true
+      capture: true
     deploy-sh:
       annotations:
         - deploy-entrypoint
@@ -188,6 +195,7 @@ manifest:
       target: deployment-scripts/deploy.sh
       mode: "755"
       mkdir: true
+      capture: true
     prep-setup:
       annotations:
         - host-prep-support
@@ -198,6 +206,7 @@ manifest:
       group: root
       mode: "644"  # not a script: a sourced file, not stand-alone executable
       mkdir: true
+      capture: true
     setup-node-sh:
       annotations:
         - host-prep-entrypoint
@@ -207,6 +216,7 @@ manifest:
       group: root
       mode: "755"
       mkdir: true
+      capture: true
     setup-s3-and-registry-sh:
       annotations:
         - deploy-support
@@ -214,6 +224,7 @@ manifest:
       target: deployment-scripts/setup-s3-and-registry.sh
       mode: "755"
       mkdir: true
+      capture: true
     prepare-openchami-sh:
       annotations:
         - deploy-support
@@ -221,6 +232,7 @@ manifest:
       target: deployment-scripts/prepare-openchami.sh
       mode: "755"
       mkdir: true
+      capture: true
     install-openchami-sh:
       annotations:
         - deploy-support
@@ -228,6 +240,7 @@ manifest:
       target: deployment-scripts/install-openchami.sh
       mode: "755"
       mkdir: true
+      capture: true
     start-openchami-sh:
       annotations:
         - deploy-support
@@ -235,6 +248,7 @@ manifest:
       target: deployment-scripts/start-openchami.sh
       mode: "755"
       mkdir: true
+      capture: true
     configure-cluster-sh:
       annotations:
         - deploy-support
@@ -242,6 +256,7 @@ manifest:
       target: deployment-scripts/configure-cluster.sh
       mode: "755"
       mkdir: true
+      capture: true
     build-node-images-sh:
       annotations:
         - deploy-support
@@ -249,6 +264,7 @@ manifest:
       target: deployment-scripts/build-node-images.sh
       mode: "755"
       mkdir: true
+      capture: true
     boot-managed-nodes-sh:
       annotations:
         - deploy-support
@@ -256,6 +272,7 @@ manifest:
       target: deployment-scripts/boot-managed-nodes.sh
       mode: "755"
       mkdir: true
+      capture: true
     s3-public-read-boot-images:
       annotation:
         - s3-access-control
@@ -263,6 +280,7 @@ manifest:
       target: s3-public-read-boot-images.json
       mode: "644"
       mkdir: true
+      capture: true
     s3-public-read-efi:
       annotation:
         - s3-access-control
@@ -270,6 +288,7 @@ manifest:
       target: s3-public-read-efi.json
       mode: "644"
       mkdir: true
+      capture: true
 
 # The following provides BMC information. For simple stand-alone
 # deployments, there are no "real" BMCs (unless your system has them and
@@ -644,3 +663,22 @@ images:
           s3_bucket: 'boot-images'
         packages:
         - shadow-utils
+
+# The 'capture' section controls whether or not manifest and service log
+# files are captured at the end of a deployment attempt and where those
+# files are placed if they are captured. The files are placed in the
+# deployment user's home directory in a directory whose default name is
+# 'captured-deployment-files'. The name of this directory can be changed
+# by changing the 'directory' field. The 'manifest_files' field is a
+# flag indicating whether manifest files will be harvested. By default
+# manifest files are not harvested. Only manifest files that are
+# configured to be captured will be harvested, this fine-grained
+# selection can be adjusted on a per-file basis in the 'manifest'
+# section. The 'service_logs' field is a flag indicating whether the
+# journalctl logs for OpenCHAMI dependency services will be
+# harvested. By default the service logs are harvested.
+capture:
+  directory: captured-deployment-files
+  manifest_files: false
+  service_logs: true
+
